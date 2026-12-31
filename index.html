@@ -58,9 +58,9 @@ p{color:var(--muted-foreground,#666);font-size:14px;line-height:1.5}
 <p><b>Le serpent géant</b> : quand il recule la tête et que « ! » apparaît, éloigne-toi, il va mordre. Ses crochets restent plantés dans le sol : c'est le moment d'attaquer ! Saute par-dessus l'onde de sa queue et renvoie son venin avec le bouclier (B). Il garde la porte du trésor ! Ouvre le coffre, ramasse le sac pour tout emporter, puis file vers la sortie… mais méfie-toi !</p>
 <p><b>Le royaume de l'enfer</b> : la sortie était un piège ! Ici, le bouton Sort (ou X) marche aussi contre les monstres. Les fantômes ne te font rien quand ils sont transparents. Les vampires volent, puis se posent. Les sorcières de l'enfer lâchent des potions de feu. Les dragons ouvrent la gueule avant de cracher : saute ou utilise le bouclier. À la fin, le dragon squelette géant garde une porte de feu. Quand il s'écrase au sol, attaque !</p>
 <p><b>Le chevalier hanté de feu</b> t'attend sur son trône, et il vole ton sac de bijoux ! Bats-le pour le reprendre. Quand « ! » apparaît, il va frapper : saute par-dessus les vagues de feu et surveille les ronds qui brillent par terre. Quand des étoiles tournent autour de sa tête, attaque ! À la moitié de sa vie, ses flammes deviennent bleues et il va plus vite.</p>
-<p><b>Le train fantôme</b> doit ramener Charry à la maison… mais il l'emmène dans la <b>grotte des araignées</b> ! Attention aux araignées qui pendent au bout de leur fil : passe quand elles sont en haut. <b>La reine des araignées</b> crache des toiles qui te ralentissent, pond des petites araignées et se laisse tomber du plafond. Quand elle tombe, elle est sonnée : attaque !</p>
+<p><b>Le train fantôme</b> doit ramener Charry à la maison… mais il l'emmène dans la <b>grotte des araignées</b> ! Attention aux araignées qui pendent au bout de leur fil : passe quand elles sont en haut. <b>La reine des araignées</b> crache des toiles qui te ralentissent, pond des petites araignées et se laisse tomber du plafond. Quand elle tombe, elle est sonnée : attaque ! Après elle, une route ensoleillée mène enfin Charry à sa maison.</p>
 <p><b>Cœurs</b> : chaque cœur par terre redonne une vie, jusqu'à 8 vies.</p>
-<p><b>Super pouvoirs</b> (8 secondes chacun) : <b>Balai volant</b>, rond violet : appuie plusieurs fois sur Sauter pour voler. <b>Cape d'invisibilité</b>, rond bleu : les ennemis ne te voient plus et ne peuvent plus te blesser. <b>Baguette magique</b>, rond rose : elle attire les étoiles proches vers toi.</p>
+<p><b>Super pouvoirs</b> (8 secondes chacun) : <b>Balai volant</b>, rond violet : garde Sauter (ou Espace) appuyé pour monter, relâche pour descendre. <b>Cape d'invisibilité</b>, rond bleu : les ennemis ne te voient plus et ne peuvent plus te blesser. <b>Baguette magique</b>, rond rose : elle attire les étoiles proches vers toi.</p>
 
 </main>
 <script>
@@ -101,7 +101,7 @@ const VOLUME_AILES = 0.3;     // battements des chauves-souris
 const PORTEE_AIMANT = 230;   // distance à laquelle la baguette attire les étoiles
 // ================================================================
 
-const L = 800, H = 420, ZONE = 2600, SALLE = 9000, FIN_SALLE = SALLE+1000, TRESOR = 10500, ANTRE = 12000, ENFER = ZONE*6, LONG_ENFER = 4200, TRONE = ZONE*9, GARE = ZONE*10, GROTTE = ZONE*11, MONDE = GROTTE+3400, SOL = 360;
+const L = 800, H = 420, ZONE = 2600, SALLE = 9000, FIN_SALLE = SALLE+1000, TRESOR = 10500, ANTRE = 12000, ENFER = ZONE*6, LONG_ENFER = 4200, TRONE = ZONE*9, GARE = ZONE*10, GROTTE = ZONE*11, ROUTE = ZONE*13, MONDE = ROUTE+1600, SOL = 360;
 const $ = id => document.getElementById(id);
 const ctx = $('c').getContext('2d');
 
@@ -145,10 +145,10 @@ blocs.push([TRESOR,SOL,1000,60],[ANTRE,SOL,1000,60],[ANTRE+230,250,120,18],[SALL
 placesBonus.push([SALLE+230,325,'coeur'],[SALLE+780,325,'coeur'],[SALLE+500,325,'bouclier']);
 let bulle = 0;
 placesBonus.push([ANTRE+130,325,'coeur'],[ANTRE+400,325,'coeur'],[ANTRE+630,325,'coeur']);
-let sac = false, recolte = 0, sortie = 0, enfer = false, trone = false, lieu = ''; // lieu : '', 'gare' ou 'grotte'
+let sac = false, recolte = 0, sortie = 0, enfer = false, trone = false, lieu = ''; // lieu : '', 'gare', 'grotte' ou 'route'
 // La gare, puis la grotte des araignées
 for (const [x,y,l] of [[0,SOL,760],[850,SOL,720],[1660,SOL,1740],[240,265,120],[520,265,110],[980,265,120],[1160,185,120],[1340,265,110],[1780,265,120],[2000,185,120],[2650,250,120],[3000,250,120]]) blocs.push([ZONE*11+x,y,l,y===SOL?60:18]);
-blocs.push([ZONE*10,SOL,800,60]);
+blocs.push([ZONE*10,SOL,800,60],[ZONE*13,SOL,1600,60]);
 for (const [t,x,a,b] of [['araignee',430,320,600],['pendue',690,690,690],['araignee',1040,920,1150],['pendue',1260,1260,1260],['araignee',1420,1310,1510],['pendue',1880,1880,1880],['araignee',1960,1760,2060],['araignee',2160,2060,2280],['pendue',2240,2240,2240]]) placesEnnemis.push([t,ZONE*11+x,ZONE*11+a,ZONE*11+b]);
 for (const [x,y] of [[160,325],[900,325],[1500,325],[1720,325],[2320,325],[2710,215],[2870,325],[3060,215]]) placesBonus.push([ZONE*11+x,y,'coeur']);
 blocs.push([ZONE*9,SOL,1000,60],[ZONE*9+190,250,120,18],[ZONE*9+470,250,120,18]); placesBonus.push([ZONE*9+110,325,'coeur'],[ZONE*9+250,215,'coeur'],[ZONE*9+530,215,'coeur'],[ZONE*9+640,325,'coeur']);
@@ -179,10 +179,10 @@ function nouvellePartie(){
   bonus = placesBonus.map(([x,y,nom]) => ({x,y,nom,attente:0}));
   pouvoirs = {ailes:0,bouclier:0,aimant:0}; sautAvant = false; messages = []; danger = 0;
   bulle = 0; sac = false; recolte = sortie = 0; enfer = trone = false; lieu = ''; trajet = 0; feux = []; explosions = []; antre = tresor = false; cle = null; coffre = 0; salle = false; fondu = 0; sorts = []; recharges = {}; demandes = {}; pause = 0; impact = null; boss = nouveauBoss(); if (sauvegarde.boss){ chat.x = ZONE*2+2240; chat.sur = chat.x; camera = chat.x-L/2.5; }
-  if (sauvegarde.volde){ const {serpent, enfer:e} = sauvegarde; entrerSalle(); if (e>4) entrerGrotte(e===6); else if (e===4) entrerGare(); else if (e===3) entrerTrone(); else if (e) entrerEnfer(e===2); else if (serpent) entrerAntre(); }
+  if (sauvegarde.volde){ const {serpent, enfer:e} = sauvegarde; entrerSalle(); if (e===7) entrerRoute(); else if (e>4) entrerGrotte(e===6); else if (e===4) entrerGare(); else if (e===3) entrerTrone(); else if (e) entrerEnfer(e===2); else if (serpent) entrerAntre(); }
   obstacles = placesObstacles.map(([z,type,x,min],i)=>({type, x:x+z*ZONE, depart:x+z*ZONE, min:(min||0)+z*ZONE, attente:0, cycle:i*70, ecrase:0})); foudre = {attente:260, force:0, points:[], tonnerre:-1};
   vies = NOMBRE_VIES; camera = Math.max(0, chat.x-L/2.5);
-  zoneActuelle = lieu ? (lieu==='gare' ? 5 : 6) : trone ? 4 : enfer ? 3 : sauvegarde.zone; if (!salle) annonce = {t:NOMS_ZONES[zoneActuelle], reste:150};
+  zoneActuelle = lieu ? ({gare:5, grotte:6, route:7})[lieu] : trone ? 4 : enfer ? 3 : sauvegarde.zone; if (!salle) annonce = {t:NOMS_ZONES[zoneActuelle], reste:150};
   afficherHud();
 }
 // La force du chat = le nombre d'étoiles ramassées
@@ -206,7 +206,7 @@ function finir(titre, texte, gagne){
   etat = 'pause'; relacher(); reglerSon();
   if (gagne) sauvegarde = {zone:0, prises:[]};
   $('titre').textContent = titre; $('texte').textContent = texte;
-  $('go').textContent = sauvegarde.zone ? 'Reprendre : ' + (sauvegarde.enfer===6 ? 'la reine des araignées' : sauvegarde.enfer===5 ? 'la grotte des araignées' : sauvegarde.enfer===4 ? 'le train fantôme' : sauvegarde.enfer===3 ? 'le chevalier de feu' : sauvegarde.enfer===2 ? 'le dragon squelette' : sauvegarde.enfer ? "le royaume de l'enfer" : sauvegarde.serpent ? 'le serpent géant' : sauvegarde.volde ? 'le duel contre Sombregriffe' : sauvegarde.boss ? 'le combat final' : NOMS_ZONES[sauvegarde.zone]) : 'Rejouer';
+  $('go').textContent = sauvegarde.zone ? 'Reprendre : ' + (sauvegarde.enfer===7 ? 'la route de la maison' : sauvegarde.enfer===6 ? 'la reine des araignées' : sauvegarde.enfer===5 ? 'la grotte des araignées' : sauvegarde.enfer===4 ? 'le train fantôme' : sauvegarde.enfer===3 ? 'le chevalier de feu' : sauvegarde.enfer===2 ? 'le dragon squelette' : sauvegarde.enfer ? "le royaume de l'enfer" : sauvegarde.serpent ? 'le serpent géant' : sauvegarde.volde ? 'le duel contre Sombregriffe' : sauvegarde.boss ? 'le combat final' : NOMS_ZONES[sauvegarde.zone]) : 'Rejouer';
   $('debut').hidden = !sauvegarde.zone;
   $('panneau').hidden = false; $('go').focus();
 }
@@ -235,6 +235,7 @@ function avancer(){
   if (appui && (chat.ausol || (chat.air < 10 && !chat.saute))){
  chat.vy = -(FORCE_SAUT + force()*SAUT_PAR_ETOILE); chat.ausol = false; chat.saute = true; demandeSaut = 0; }
   else if (touches.saut && !sautAvant && pouvoirs.ailes){ demandeSaut = 0; chat.vy = -9; } // coup de balai vers le haut
+  else if (touches.saut && pouvoirs.ailes && !chat.ausol && chat.vy > -4.5) chat.vy = Math.max(-5.1, chat.vy-1.5); // touche maintenue : le balai monte en douceur
   sautAvant = touches.saut;
   chat.x = Math.max(0, Math.min(MONDE-chat.l, chat.x + chat.vx));
   const basAvant = chat.y + chat.h;
@@ -317,7 +318,7 @@ $('sort').classList.toggle('inactif', !combat() && !enfer && lieu!=='grotte'); i
     if (!e.prise && Math.hypot(chat.x+17-e.x, chat.y+15-e.y) < 32){ e.prise = true; afficherHud(); messages.push({x:chat.x+17, y:chat.y-20, t: messageForce(), reste:50}); }
   }
   if (!salle && chat.x+chat.l > PORTE+14) entrerSalle();
-  camera = lieu==='gare' ? GARE : lieu ? Math.max(GROTTE, Math.min(GROTTE+3400-L, chat.x-L/2.5)) : trone ? Math.max(TRONE, Math.min(TRONE+1000-L, chat.x-L/2.5)) : enfer ? Math.max(ENFER, Math.min(ENFER+LONG_ENFER-L, chat.x-L/2.5)) : antre ? Math.max(ANTRE, Math.min(ANTRE+1000-L, chat.x-L/2.5)) : tresor ? TRESOR : salle ? Math.max(SALLE, Math.min(FIN_SALLE-L, chat.x-L/2.5)) : Math.max(0, Math.min(PORTE+52-L, chat.x-L/2.5));
+  camera = lieu==='route' ? Math.max(ROUTE, Math.min(ROUTE+1600-L, chat.x-L/2.5)) : lieu==='gare' ? GARE : lieu ? Math.max(GROTTE, Math.min(GROTTE+3400-L, chat.x-L/2.5)) : trone ? Math.max(TRONE, Math.min(TRONE+1000-L, chat.x-L/2.5)) : enfer ? Math.max(ENFER, Math.min(ENFER+LONG_ENFER-L, chat.x-L/2.5)) : antre ? Math.max(ANTRE, Math.min(ANTRE+1000-L, chat.x-L/2.5)) : tresor ? TRESOR : salle ? Math.max(SALLE, Math.min(FIN_SALLE-L, chat.x-L/2.5)) : Math.max(0, Math.min(PORTE+52-L, chat.x-L/2.5));
 }
 
 function rond(x,y,r,c){ ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); }
@@ -603,10 +604,10 @@ function dessinerNuit(){
   foret(.45,SOL-4,46,95,teinte('#30306b','#122f3e','#1c0a22'),600);
   for (let i=0;i<5;i++) chauveSouris(xChauveSouris(i), 105+i*27+Math.sin(temps*.03+i)*16, .8+hasard(i)*.5, i);
 }
-const SOLS = {4:['#3a3048','#1c1628','#574a68','#5a4f6e','#a99cc4','#6b5f86'], 5:['#33234f','#150d26','#4a3570','#6a4a9a','#c9a4f0','#8d6ac0'], 3:['#4a1a1e','#1e080e','#6e2a26','#a8361f','#ffb04a','#ff7a2e'], ...[['#4b3767','#2a2046','#5f4a7e','#2f9c83','#7fe3bd','#3fb596'],['#6b5a3f','#33292a','#85714f','#b8965a','#f0d691','#8f8a4a'],['#43364a','#1c1622','#5e4d66','#75607f','#c3a6cc','#a04a5c']]};
+const SOLS = {6:['#7cc45e','#4d9a45','#69b352','#8fd66a','#c9f29a','#5fae4c'], 4:['#3a3048','#1c1628','#574a68','#5a4f6e','#a99cc4','#6b5f86'], 5:['#33234f','#150d26','#4a3570','#6a4a9a','#c9a4f0','#8d6ac0'], 3:['#4a1a1e','#1e080e','#6e2a26','#a8361f','#ffb04a','#ff7a2e'], ...[['#4b3767','#2a2046','#5f4a7e','#2f9c83','#7fe3bd','#3fb596'],['#6b5a3f','#33292a','#85714f','#b8965a','#f0d691','#8f8a4a'],['#43364a','#1c1622','#5e4d66','#75607f','#c3a6cc','#a04a5c']]};
 function dessinerBloc([x,y,l,h]){
   if (x+l<camera-20 || x>camera+L+20) return;
-  const sol = y===SOL, [t1,t2,caillou,herbe,clair,brin] = SOLS[x >= GROTTE ? 5 : x >= GARE ? 4 : x >= ENFER ? 3 : Math.min(2,Math.floor(x/ZONE))];
+  const sol = y===SOL, [t1,t2,caillou,herbe,clair,brin] = SOLS[x >= ROUTE ? 6 : x >= GROTTE ? 5 : x >= GARE ? 4 : x >= ENFER ? 3 : Math.min(2,Math.floor(x/ZONE))];
   boite(x,y,l,h,sol?0:8,degrade(y,y+h,t1,t2));
   if (sol) for (let i=0;i<l/38;i++) if (x+i*38>camera-60 && x+i*38<camera+L) boite(x+8+i*38+hasard(i+x)*14,y+24+hasard(i+x+5)*24,9,5,2,caillou); // cailloux
   boite(x,y,l,sol?11:8,sol?0:4,herbe); ctx.fillStyle=clair; ctx.fillRect(x+3,y,l-6,2.5); // herbe éclairée par la lune
@@ -741,7 +742,7 @@ const PV_BOSS = 170, ARENE = ZONE*2+2400;
 const nouveauBoss = () => ({x:ARENE+520, l:90, h:108, sens:-1, pv:PV_BOSS, actif:false, etat:'marche', nom:'Roi des ogres', pvMax:PV_BOSS, vol:0, min:ARENE+60, max:PORTE-190, temps:0, touche:0, leve:0, ondes:[], roi:true, dy:0, vy:0, angle:0});
 function gererBoss(){ // renvoie vrai si Charry s'est fait mal
   const b = boss;
-  if (lieu) return lieu==='gare' ? gererGare() : gererGrotte();
+  if (lieu) return lieu==='route' ? gererRoute() : lieu==='gare' ? gererGare() : gererGrotte();
   if (enfer) vieEnfer();
   if (trone) return gererChevalier();
   if (enfer) return gererEnfer();
@@ -779,7 +780,7 @@ function gererBoss(){ // renvoie vrai si Charry s'est fait mal
   return b.ondes.some(o => d > o.x-11 && g < o.x+11 && bas > SOL-16 && chat.y < SOL);
 }
 function dessinerBoss(){
-  if (lieu) return lieu==='gare' ? dessinerTrain() : dessinerGrotteDevant();
+  if (lieu) return lieu==='route' ? dessinerRoute() : lieu==='gare' ? dessinerTrain() : dessinerGrotteDevant();
   if (trone) return dessinerChevalierDevant();
   if (enfer) return dessinerEnferDevant();
   if (antre) return dessinerSerpent();
@@ -1243,6 +1244,54 @@ function dessinerFondTrone(){
   dessinerFondEnfer(); const d=(camera-TRONE)*.7; ctx.fillStyle='rgba(22,6,14,.93)'; ctx.beginPath(); ctx.rect(0,0,L,SOL); for (let i=0;i<4;i++){ const x=70+i*265-d; ctx.moveTo(x,SOL-20); ctx.lineTo(x,130); ctx.quadraticCurveTo(x,65,x+75,55); ctx.quadraticCurveTo(x+150,65,x+150,130); ctx.lineTo(x+150,SOL-20); ctx.closePath(); } ctx.fill('evenodd'); // grandes fenêtres
   for (let i=0;i<5;i++){ const x=-20+i*265-d; boite(x-22,0,44,SOL,0,'#2a1420'); ctx.fillStyle='#47202c'; ctx.fillRect(x-22,0,5,SOL); boite(x-30,SOL-24,60,24,3,'#3a1a26'); boite(x-15,70,30,86,2,'#8e1626'); tri(x-15,156,x,140,x+15,156,'#2a1420'); flamme(x,128,34,'#ffb02e',i); halo(x,215,50,'255,140,40'); boite(x-9,214,18,6,2,'#6d5f78'); flamme(x,215,30,'#e8402a',i+3); flamme(x,215,17,'#ffd04a',i+5); }
 }
+// ====== LA ROUTE ENSOLEILLÉE : CHARRY RENTRE À LA MAISON ======
+const MAISON = ROUTE+1330;
+function entrerRoute(){ arriver('route', ROUTE+40, 7, 7); chat.protege = 0; boss = reposBoss('route'); camera = ROUTE; annonce = {t:'Le vrai soleil !', reste:170}; }
+function gererRoute(){
+  if (fondu) fondu--; sorts = []; chat.x = Math.max(ROUTE, Math.min(MAISON+6, chat.x));
+  if (temps%95===0) bruitE(t=>son.oiseau(t,Math.random()*1.4-.7));
+  if (!sortie && chat.x+17 > MAISON-24 && chat.y > SOL-75){ sortie = 1; bruitE(t=>son.sort(t)); }
+  if (sortie){ // il entre, la porte se referme, la maison s'allume
+    chat.x = Math.min(MAISON-17, chat.x+1.6); chat.sens = 1; chat.vx = sortie < 30 ? 1.6 : 0;
+    if (++sortie === 60) annonce = {t:'Enfin à la maison !', reste:150};
+    if (sortie === 170){ const manque = etoiles.length-force();
+      finir('Bravo Charry !', 'Charry est rentré chez lui, avec son sac de bijoux et la couronne de la reine des araignées. Il peut enfin dormir au chaud ! ' + (manque ? 'Étoiles : ' + force() + ' sur ' + etoiles.length + '.' : 'Et tu as toutes les étoiles !'), true); }
+  }
+  return false;
+}
+function fleur(x,y,t,c,i){ const v=Math.sin(temps*.035+i)*3*t; ctx.strokeStyle='#3f8f3a'; ctx.lineWidth=2.4*t; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(x,y-12*t,x+v,y-22*t); ctx.stroke(); ctx.fillStyle='#57ab4a'; ctx.beginPath(); ctx.ellipse(x+5*t,y-9*t,5*t,2.4*t,-.5,0,7); ctx.fill();
+  if (i%4===3){ ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x+v-6*t,y-31*t); ctx.lineTo(x+v-3*t,y-26*t); ctx.lineTo(x+v,y-32*t); ctx.lineTo(x+v+3*t,y-26*t); ctx.lineTo(x+v+6*t,y-31*t); ctx.quadraticCurveTo(x+v+7*t,y-19*t,x+v,y-19*t); ctx.quadraticCurveTo(x+v-7*t,y-19*t,x+v-6*t,y-31*t); ctx.fill(); return; } // tulipe
+  for (let j=0;j<6;j++){ const a=j*Math.PI/3+i; rond(x+v+Math.cos(a)*5.2*t,y-24*t+Math.sin(a)*5.2*t,3.7*t,c); } rond(x+v,y-24*t,3.4*t,c==='#ffd447'?'#8a4b22':'#ffd447'); }
+const PETALES = ['#ff6f91','#ffffff','#ffd447','#b07cff','#ff9a4a','#ff5a5a','#7fb8ff'];
+const jardin = image(L,H,k=>{ const g=k.createLinearGradient(0,0,0,SOL); [['0','#4aa8ee'],['.6','#a8ddfa'],['1','#fff1c4']].forEach(([a,c])=>g.addColorStop(+a,c)); k.fillStyle=g; k.fillRect(0,0,L,H); });
+function dessinerFondRoute(){
+  const d=camera-ROUTE; ctx.drawImage(jardin,0,0);
+  ctx.save(); ctx.translate(140,85); ctx.rotate(temps*.0025); ctx.fillStyle='rgba(255,236,140,.38)'; for (let i=0;i<12;i++){ ctx.rotate(Math.PI/6); ctx.beginPath(); ctx.moveTo(-9,48); ctx.lineTo(0,118); ctx.lineTo(9,48); ctx.fill(); } ctx.restore(); halo(140,85,190,'255,240,150'); rond(140,85,42,'#ffe45c'); // soleil souriant
+  rond(128,79,3.6,'#a86414'); rond(152,79,3.6,'#a86414'); ctx.strokeStyle='#a86414'; ctx.lineWidth=3; ctx.lineCap='round'; ctx.beginPath(); ctx.arc(140,86,14,.35,Math.PI-.35); ctx.stroke();
+  ctx.lineWidth=7; ['#ff6b6b','#ffa94d','#ffe066','#69db7c','#4dabf7','#9775fa'].forEach((c,i)=>{ ctx.globalAlpha=.42; ctx.strokeStyle=c; ctx.beginPath(); ctx.arc(560-d*.12,SOL+20,285-i*7,Math.PI,0); ctx.stroke(); }); ctx.globalAlpha=1; // arc-en-ciel
+  for (let i=0;i<5;i++){ const x=((i*235-d*.12+temps*.12)%1180+1180)%1180-150, y=48+hasard(i+970)*70; for (const [a,b,r] of [[-30,4,17],[-8,-6,24],[20,-2,21],[42,6,14]]) rond(x+a,y+b,r,'rgba(255,255,255,.92)'); }
+  for (const [p,y,r,c,n] of [[.18,SOL+150,270,'#9fd88a',5],[.35,SOL+205,300,'#7fc76c',6]]) for (let i=0;i<n;i++) rond(i*330-d*p-60,y,r-hasard(i+980)*35,c);
+  for (let i=0;i<9;i++){ const x=40+i*190-d*.5, h=60+hasard(i+990)*28; if (x<-80||x>L+80) continue; boite(x-6,SOL-h,12,h,3,'#8a5a34'); const c=i%2?'#ffb3cf':'#5fb556', c2=i%2?'#ff93bb':'#4a9e45'; for (const [a,b,r] of [[-22,0,23],[22,0,23],[0,-20,28],[0,2,22]]) rond(x+a,SOL-h-14+b,r,b<-9?c:c2); for (let j=0;j<6;j++) rond(x-24+hasard(i*9+j)*48,SOL-h-34+hasard(i*7+j)*36,2.6,i%2?'#fff':'#ff6b5a'); }
+  for (let i=0;i<70;i++){ const x=i*26-d*.75; if (x<-20||x>L+20) continue; fleur(x+hasard(i)*14,SOL-3-hasard(i+31)*12,.55+hasard(i+7)*.25,PETALES[i%7],i); }
+}
+function dessinerRoute(){
+  const x=MAISON, ferme=sortie>45; boite(ROUTE,SOL,1600,17,0,'#f0d59a'); ctx.fillStyle='#dcb870'; for (let i=0;i<60;i++) ctx.fillRect(ROUTE+i*27+hasard(i)*12,SOL+5+hasard(i+3)*8,7,2.5); // chemin de sable
+  // la maison
+  for (let i=0;i<6;i++){ const q=(temps*.006+i/6)%1; ctx.globalAlpha=.75*(1-q); if (sortie>60){ const a=x+84+Math.sin(q*6+i)*12, b=SOL-245-q*95, r=6+q*6; ctx.fillStyle='#ff5a7a'; ctx.beginPath(); ctx.moveTo(a,b+r); ctx.bezierCurveTo(a-r*2,b-r*.4,a-r*.8,b-r*1.7,a,b-r*.5); ctx.bezierCurveTo(a+r*.8,b-r*1.7,a+r*2,b-r*.4,a,b+r); ctx.fill(); } else rond(x+84+q*26,SOL-245-q*85,7+q*13,'#fff'); } ctx.globalAlpha=1;
+  boite(x+70,SOL-236,28,62,2,'#b5563c'); boite(x+66,SOL-242,36,9,2,'#8f3f2c'); boite(x-115,SOL-132,230,132,4,'#fff0cf'); ctx.fillStyle='#e8d0a0'; ctx.fillRect(x-115,SOL-14,230,14);
+  tri(x-142,SOL-126,x,SOL-232,x+142,SOL-126,'#d9523f'); ctx.strokeStyle='#b53c2d'; ctx.lineWidth=3; ctx.beginPath(); for (let i=1;i<4;i++){ ctx.moveTo(x-142+i*34,SOL-126-i*25+3); ctx.lineTo(x+142-i*34,SOL-126-i*25+3); } ctx.stroke(); boite(x-146,SOL-130,292,9,4,'#8f3f2c');
+  rond(x,SOL-164,17,'#fff0cf'); rond(x,SOL-164,13,ferme?'#ffd75e':'#8fd0f5'); ctx.fillStyle='#8a5a34'; ctx.fillRect(x-1.5,SOL-177,3,26); ctx.fillRect(x-13,SOL-165.5,26,3);
+  for (const s of [-78,78]){ boite(x+s-25,SOL-98,50,46,4,'#8a5a34'); if (ferme) halo(x+s,SOL-75,58,'255,220,110'); boite(x+s-20,SOL-93,40,36,2,ferme?'#ffd75e':'#8fd0f5'); if (ferme && s>0){ rond(x+s,SOL-70,9,'#f08a3c'); tri(x+s-9,SOL-73,x+s-7,SOL-86,x+s-1,SOL-78,'#f08a3c'); tri(x+s+1,SOL-78,x+s+7,SOL-86,x+s+9,SOL-73,'#f08a3c'); rond(x+s-3.5,SOL-71,1.8,'#22162a'); rond(x+s+3.5,SOL-71,1.8,'#22162a'); } ctx.fillStyle='#8a5a34'; ctx.fillRect(x+s-1.5,SOL-93,3,36); ctx.fillRect(x+s-20,SOL-77,40,3); boite(x+s-28,SOL-53,56,9,3,'#a8693c'); for (let i=0;i<4;i++) fleur(x+s-20+i*13,SOL-52,.55,PETALES[(i+(s>0?3:0))%7],i); }
+  ctx.fillStyle='#8a4b22'; ctx.beginPath(); ctx.roundRect(x-31,SOL-86,62,86,[31,31,0,0]); ctx.fill(); ctx.fillStyle=ferme?'#4fa3d8':'#4a2a1c'; ctx.beginPath(); ctx.roundRect(x-25,SOL-80,50,80,[25,25,0,0]); ctx.fill();
+  if (ferme){ rond(x+16,SOL-36,3.6,'#ffd447'); rond(x,SOL-58,9,'#cfeeff'); } else { halo(x,SOL-36,46,'255,205,110'); ctx.fillStyle='#4fa3d8'; ctx.beginPath(); ctx.moveTo(x+25,SOL); ctx.lineTo(x+48,SOL+4); ctx.lineTo(x+48,SOL-70); ctx.lineTo(x+25,SOL-62); ctx.fill(); }
+  ctx.font='bold 13px Georgia,serif'; ctx.textAlign='center'; boite(x-40,SOL-113,80,20,5,'#8a5a34'); ctx.fillStyle='#fff0cf'; ctx.fillText('CHARRY',x,SOL-98);
+  for (let i=0;i<4;i++) for (const s of [-1,1]){ const f=x+s*(142+i*22); if (f>ROUTE+1600) continue; boite(f-6,SOL-34,12,34,2,'#fff'); tri(f-6,SOL-33,f,SOL-42,f+6,SOL-33,'#fff'); boite(f-12,SOL-24,24,5,1,'#fff'); } // barrière
+}
+function dessinerDevantRoute(){ // fleurs et papillons au premier plan
+  const c=chat; if (sortie < 30){ const t=taille(); couronne(c.x+17+c.sens*9*t,c.y+c.h-29*t,.62*t); }
+  for (let i=0;i<78;i++){ const x=ROUTE+i*21+hasard(i+60)*12; if (x<camera-30||x>camera+L+30) continue; fleur(x,SOL+34+hasard(i+61)*16,.95+hasard(i+62)*.45,PETALES[(i*3)%7],i); }
+  for (let i=0;i<7;i++){ const x=ROUTE+120+i*215+Math.sin(temps*.013+i*2)*70, y=SOL-90-hasard(i+66)*70+Math.sin(temps*.05+i)*18, a=4+Math.abs(Math.sin(temps*.3+i))*7; ctx.fillStyle=PETALES[(i*2)%7]; for (const s of [-1,1]){ ctx.beginPath(); ctx.ellipse(x+s*a*.7,y-3,a*.75,6.5,s*.4,0,7); ctx.ellipse(x+s*a*.55,y+5,a*.5,4.4,-s*.4,0,7); ctx.fill(); } boite(x-1.2,y-7,2.4,15,1,'#3a2a3a'); }
+}
 // ====== LE TRAIN FANTÔME ======
 let trajet = 0; // 0 : à la gare, sinon le nombre d'images depuis le départ
 const DUREE_TRAJET = 470, PORTE_TRAIN = GARE+300;
@@ -1314,8 +1363,7 @@ function gererGrotte(){ // renvoie vrai si Charry s'est fait mal
     b.tirs = []; b.ondes = []; sorts = []; b.vol += (0-b.vol)*.08; ennemis.forEach(d=>{ if (!d.ko) vaincre(d); });
     if (++b.mort === 180){ annonce = {t:'La maison est juste là !', reste:170}; bruitE(t=>son.sort(t)); }
     if (b.mort > 180 && !sortie && mx > SORTIE_GROTTE+14 && mx < SORTIE_GROTTE+66 && chat.y > SOL-60) sortie = 1;
-    if (sortie){ chat.x = SORTIE_GROTTE+23; if (++sortie === 60){ const manque = etoiles.length-force();
-      finir('Bravo Charry !', 'La reine des araignées est vaincue. Charry est enfin à la maison, avec son sac de bijoux… et une belle couronne en souvenir ! ' + (manque ? 'Étoiles : ' + force() + ' sur ' + etoiles.length + '.' : 'Et tu as toutes les étoiles !'), true); } }
+    if (sortie){ chat.x = SORTIE_GROTTE+23; if (++sortie === 60) entrerRoute(); }
     return false;
   }
   if (!b.actif){
@@ -1641,31 +1689,33 @@ function dessinerObstacles(){
 }
 const ombreDanger = image(L,H,k=>{ const g=k.createRadialGradient(L/2,H/2,170,L/2,H/2,500); g.addColorStop(0,'rgba(40,0,10,0)'); g.addColorStop(.6,'rgba(60,0,14,.55)'); g.addColorStop(1,'rgba(20,0,6,.95)'); k.fillStyle=g; k.fillRect(0,0,L,H); });
 function dessiner(){
-  if (lieu) lieu==='gare' ? dessinerFondGare() : dessinerFondGrotte(); else if (trone) dessinerFondTrone(); else if (enfer) dessinerFondEnfer(); else if (antre) dessinerFondAntre(); else if (tresor) dessinerFondTresor(); else if (salle) dessinerSalle(); else dessinerNuit();
+  if (lieu) lieu==='route' ? dessinerFondRoute() : lieu==='gare' ? dessinerFondGare() : dessinerFondGrotte(); else if (trone) dessinerFondTrone(); else if (enfer) dessinerFondEnfer(); else if (antre) dessinerFondAntre(); else if (tresor) dessinerFondTresor(); else if (salle) dessinerSalle(); else dessinerNuit();
   ctx.save(); ctx.translate(-Math.round(camera),0);
   blocs.forEach(dessinerBloc); lucioles();
   etoiles.forEach((e,i)=>{ if(!e.prise) halo(e.x,e.y,36,'255,215,90'), etoile(e.x, e.y+Math.sin(temps*.06+i)*3, 14); });
   bonus.forEach(b=>{ if(!b.attente) dessinerBonus(b); }); dessinerPorte(); ennemis.forEach(dessinerEnnemi); dessinerObstacles(); dessinerBoss(); dessinerSorts(); dessinerEffets(); dessinerRecolte(); if (sortie < 30){ if (trajet) ctx.save(), ctx.translate(0,-46); dessinerChat(); if (trajet) ctx.restore(); else dessinerBulle(); }
+  if (lieu==='route') dessinerDevantRoute();
   ctx.font='bold 22px system-ui,sans-serif'; ctx.textAlign='center'; ctx.lineJoin='round';
   for (const m of messages){ const y=Math.max(30,m.y-(50-m.reste)); ctx.strokeStyle='#fff'; ctx.lineWidth=5; ctx.strokeText(m.t,m.x,y); ctx.fillStyle='#a81522'; ctx.fillText(m.t,m.x,y); }
   ctx.restore();
   ctx.strokeStyle='rgba(200,212,255,.3)'; ctx.lineWidth=1.2; ctx.beginPath();   // pluie fine
   for (let i=0;i<(salle?0:70);i++){ const y=(hasard(i+60)*H+temps*(9+i%4))%(H+20)-20, x=((hasard(i+130)*L-temps*2-camera*.6)%L+L)%L; ctx.moveTo(x,y); ctx.lineTo(x-3,y+13); } ctx.stroke();
   if (danger > .03){ ctx.globalAlpha=Math.min(1,danger*(.85+.15*Math.sin(temps*.14))); ctx.drawImage(ombreDanger,0,0); ctx.globalAlpha=1; }
-  boite(20,14,L-40,5,3,'rgba(255,255,255,.25)'); boite(20,14,Math.max(6,(L-40)*Math.min(1,lieu==='grotte' ? (chat.x-GROTTE)/3400 : enfer ? (chat.x-ENFER)/LONG_ENFER : chat.x/PORTE)),5,3,'#ffd447'); // progression
+  boite(20,14,L-40,5,3,'rgba(255,255,255,.25)'); boite(20,14,Math.max(6,(L-40)*Math.min(1,lieu==='route' ? (chat.x-ROUTE)/1330 : lieu==='grotte' ? (chat.x-GROTTE)/3400 : enfer ? (chat.x-ENFER)/LONG_ENFER : chat.x/PORTE)),5,3,'#ffd447'); // progression
   if (boss.actif && boss.pv > 0){ ctx.font='bold 17px Georgia,serif'; ctx.textAlign='center'; ctx.fillStyle='#ffe9b0'; ctx.fillText(boss.nom,L/2,44); boite(L/2-122,52,244,14,7,'#120822'); boite(L/2-120,54,240*boss.pv/boss.pvMax,10,5,'#e2334a'); ctx.font='bold 15px system-ui,sans-serif'; ctx.lineWidth=4; ctx.strokeStyle='#120822'; const aide = matchMedia('(pointer:coarse)').matches ? 'Garde le doigt sur Sort !' : 'Sort magique : touche X'; ctx.strokeText(aide,L/2,88); ctx.fillStyle='#ffe9b0'; ctx.fillText(aide,L/2,88); }
   if (salle && !lieu && !enfer && !antre && !tresor && boss.pv <= 0 && Math.abs(chat.x-PORTE_DANGER-35) < 190) feuille(L/2,150,3); // on lit la feuille en grand en s'approchant
   if (sortie && tresor && sortie > 30){ ctx.fillStyle=`rgba(${255-sortie},${Math.max(0,240-(sortie-30)*6)},${Math.max(0,205-(sortie-30)*6)},${Math.min(1,sortie/55)})`; ctx.fillRect(0,0,L,H); } // le soleil était un piège : tout devient rouge
-  else if (sortie){ ctx.fillStyle=`rgba(${enfer && !trone ? '190,40,20' : '255,240,205'},${Math.min(1,sortie/55)})`; ctx.fillRect(0,0,L,H); }
+  else if (sortie && lieu!=='route'){ ctx.fillStyle=`rgba(${enfer && !trone ? '190,40,20' : '255,240,205'},${Math.min(1,sortie/55)})`; ctx.fillRect(0,0,L,H); }
   if (fondu){ ctx.fillStyle=`rgba(0,0,0,${fondu/60})`; ctx.fillRect(0,0,L,H); }
   if (annonce){ ctx.globalAlpha=Math.min(1,annonce.reste/40); ctx.font='bold 38px Georgia,serif'; ctx.textAlign='center'; ctx.lineWidth=7; ctx.strokeStyle='#120822'; ctx.strokeText(annonce.t,L/2,140); ctx.fillStyle='#ffe9b0'; ctx.fillText(annonce.t,L/2,140); ctx.globalAlpha=1; }
 }
 
 // ====== SONS : tout est fabriqué par le code, sans aucun fichier audio ======
-const FONDAMENTALES = [110, 98, 87.31, 82.41, 73.42, 98, 77.78];   // une note grave différente par monde
+const FONDAMENTALES = [110, 98, 87.31, 82.41, 73.42, 98, 77.78, 130.81];   // une note grave différente par monde
 const MELODIES = [[0,3,7,6,null,3,2,null,0,3,8,7,null,2,-1,null],[0,1,4,1,null,0,-2,null,5,4,1,null,0,1,-1,null],[0,6,5,null,3,2,0,null,8,7,6,null,3,-1,0,null],
   [0,0,1,0,6,null,5,1,0,0,1,0,8,7,6,null],[0,3,6,3,8,7,6,null,0,3,6,11,12,8,6,1],
-  [0,null,7,3,0,null,8,7,0,null,7,3,5,3,2,null], [0,1,null,6,null,1,0,null,12,11,null,6,null,8,7,1]]; // puis le train et les araignées
+  [0,null,7,3,0,null,8,7,0,null,7,3,5,3,2,null], [0,1,null,6,null,1,0,null,12,11,null,6,null,8,7,1], [0,4,7,12,null,11,7,4,5,9,12,14,12,null,7,null]]; // la dernière est joyeuse : la route ensoleillée
+// // puis le train et les araignées
 // // les deux dernières : l'enfer, puis le trône de feu
 const PAS_MUSIQUE = 0.62;                 // secondes entre deux notes
 function creerSon(a){
@@ -1701,6 +1751,7 @@ function creerSon(a){
       for (const [q,d] of [[0,.35],[.5,1.5]]) for (const [h,v] of [[466,.09],[554,.08],[698,.06]]){ const o=osc('triangle',h), g=gain(0); o.frequency.setValueAtTime(h*.94,t+q); o.frequency.linearRampToValueAtTime(h,t+q+.12); o.frequency.linearRampToValueAtTime(h*(d>1?.86:1),t+q+d); g.gain.setValueAtTime(0,t+q); g.gain.linearRampToValueAtTime(v,t+q+.06); g.gain.setValueAtTime(v,t+q+d*.6); g.gain.linearRampToValueAtTime(0,t+q+d); o.connect(g); g.connect(bruits); g.connect(echo); o.start(t+q); o.stop(t+q+d); }
       const n=bruit(t,2), k=filtre('highpass',1800), g=enveloppe(t,.1,.09,1.9); n.connect(k).connect(g).connect(bruits);
     },
+    oiseau(t,p){ const c=cote(p); for (let i=0;i<3+Math.floor(Math.random()*3);i++){ const q=t+i*.13, h=2300+Math.random()*900, o=osc('sine',h), g=enveloppe(q,.012,.055,.1); o.frequency.setValueAtTime(h,q); o.frequency.exponentialRampToValueAtTime(h*1.35,q+.05); o.frequency.exponentialRampToValueAtTime(h*.9,q+.1); o.connect(g).connect(c); o.start(q); o.stop(q+.11); } },
     cliquetis(t,p,v){ const c=cote(p); for (let i=0,q=t;i<11;i++){ const n=bruit(q,.025), k=filtre('bandpass',2300+Math.random()*1800,5), g=enveloppe(q,.002,.75*v,.022); n.connect(k).connect(g).connect(c); q+=.035+Math.random()*.05; } }, // petites pattes
     explosion(t,p,v){ // « BOUM » : un coup sourd, puis des débris qui roulent
       const c=cote(p), n=bruit(t,1.5), k=filtre('lowpass',1400,.7), g=enveloppe(t,.006,.75*v,1.45), o=osc('sine',95), go=enveloppe(t,.005,.7*v,.5);
@@ -1825,7 +1876,7 @@ const xChauveSouris = i => ((i*260+temps*(.7+i*.12)-camera*.2)%1000+1000)%1000-1
 function bruitages(){
   if (!audio || !sonActif || audio.state!=='running') return;
   const t = audio.currentTime+.01;
-  if (--prochainesAiles <= 0){
+  if (lieu!=='route' && --prochainesAiles <= 0){
     const visibles = [0,1,2,3,4].filter(i=>xChauveSouris(i)>0 && xChauveSouris(i)<L);
     if (visibles.length) son.ailes(t, xChauveSouris(visibles[Math.floor(Math.random()*visibles.length)])/L*2-1, .8);
     prochainesAiles = 240+Math.random()*240; // toutes les 4 à 8 secondes
