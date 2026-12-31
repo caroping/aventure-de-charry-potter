@@ -58,9 +58,9 @@ p{color:var(--muted-foreground,#666);font-size:14px;line-height:1.5}
 <p><b>Le serpent géant</b> : quand il recule la tête et que « ! » apparaît, éloigne-toi, il va mordre. Ses crochets restent plantés dans le sol : c'est le moment d'attaquer ! Saute par-dessus l'onde de sa queue et renvoie son venin avec le bouclier (B). Il garde la porte du trésor ! Ouvre le coffre, ramasse le sac pour tout emporter, puis file vers la sortie… mais méfie-toi !</p>
 <p><b>Le royaume de l'enfer</b> : la sortie était un piège ! Ici, le bouton Sort (ou X) marche aussi contre les monstres. Les fantômes ne te font rien quand ils sont transparents. Les vampires volent, puis se posent. Les sorcières de l'enfer lâchent des potions de feu. Les dragons ouvrent la gueule avant de cracher : saute ou utilise le bouclier. À la fin, le dragon squelette géant garde une porte de feu. Quand il s'écrase au sol, attaque !</p>
 <p><b>Le chevalier hanté de feu</b> t'attend sur son trône, et il vole ton sac de bijoux ! Bats-le pour le reprendre. Quand « ! » apparaît, il va frapper : saute par-dessus les vagues de feu et surveille les ronds qui brillent par terre. Quand des étoiles tournent autour de sa tête, attaque ! À la moitié de sa vie, ses flammes deviennent bleues et il va plus vite.</p>
-<p><b>Le train fantôme</b> doit ramener Charry à la maison… mais il l'emmène dans la <b>grotte des araignées</b> ! Attention aux araignées qui pendent au bout de leur fil : passe quand elles sont en haut. <b>La reine des araignées</b> crache des toiles qui te ralentissent, pond des petites araignées et se laisse tomber du plafond. Quand elle tombe, elle est sonnée : attaque ! Après elle, une route ensoleillée mène enfin Charry à sa maison.</p>
+<p><b>Le train fantôme</b> doit ramener Charry à la maison… mais il l'emmène dans la <b>grotte des araignées</b> ! Attention aux araignées qui pendent au bout de leur fil : passe quand elles sont en haut. <b>La reine des araignées</b> crache des toiles qui te ralentissent, pond des petites araignées et se laisse tomber du plafond. Quand elle tombe, elle est sonnée : attaque ! Après elle, une route ensoleillée mène enfin Charry à sa maison… et le soir, un feu d'artifice éclate pour lui !</p>
 <p><b>Cœurs</b> : chaque cœur par terre redonne une vie, jusqu'à 8 vies.</p>
-<p><b>Super pouvoirs</b> (8 secondes chacun) : <b>Balai volant</b>, rond violet : garde Sauter (ou Espace) appuyé pour monter, relâche pour descendre. <b>Cape d'invisibilité</b>, rond bleu : les ennemis ne te voient plus et ne peuvent plus te blesser. <b>Baguette magique</b>, rond rose : elle attire les étoiles proches vers toi.</p>
+<p><b>Super pouvoirs</b> (8 secondes chacun) : <b>Balai volant</b>, rond violet : garde Sauter (ou Espace) appuyé pour voler, relâche pour descendre. Pour un simple saut, appuie et relâche. <b>Cape d'invisibilité</b>, rond bleu : les ennemis ne te voient plus et ne peuvent plus te blesser. <b>Baguette magique</b>, rond rose : elle attire les étoiles proches vers toi.</p>
 
 </main>
 <script>
@@ -229,13 +229,14 @@ function avancer(){
   if (chat.colle){ chat.colle--; chat.vx *= .45; } // pris dans une toile d'araignée
   if (chat.vx) chat.sens = Math.sign(chat.vx);
   // Saut indulgent : on peut appuyer un peu trop tôt, ou juste après avoir quitté le bord
-  const appui = touches.saut || demandeSaut > 0;
+  const appui = demandeSaut > 0; // un appui = un seul saut
   if (demandeSaut) demandeSaut--;
   chat.air = chat.ausol ? 0 : (chat.air||0)+1;
   if (appui && (chat.ausol || (chat.air < 10 && !chat.saute))){
  chat.vy = -(FORCE_SAUT + force()*SAUT_PAR_ETOILE); chat.ausol = false; chat.saute = true; demandeSaut = 0; }
-  else if (touches.saut && !sautAvant && pouvoirs.ailes){ demandeSaut = 0; chat.vy = -9; } // coup de balai vers le haut
-  else if (touches.saut && pouvoirs.ailes && !chat.ausol && chat.vy > -4.5) chat.vy = Math.max(-5.1, chat.vy-1.5); // touche maintenue : le balai monte en douceur
+  else if (touches.saut && pouvoirs.ailes && chat.vy > -4.5){ // touche maintenue : le balai vole ; s'il tombait, il est rattrapé tout de suite
+    demandeSaut = 0; if (!sautAvant) chat.vy = Math.min(chat.vy, 0); chat.vy = Math.max(-5.1, chat.vy-1.5);
+  }
   sautAvant = touches.saut;
   chat.x = Math.max(0, Math.min(MONDE-chat.l, chat.x + chat.vx));
   const basAvant = chat.y + chat.h;
@@ -1249,12 +1250,13 @@ const MAISON = ROUTE+1330;
 function entrerRoute(){ arriver('route', ROUTE+40, 7, 7); chat.protege = 0; boss = reposBoss('route'); camera = ROUTE; annonce = {t:'Le vrai soleil !', reste:170}; }
 function gererRoute(){
   if (fondu) fondu--; sorts = []; chat.x = Math.max(ROUTE, Math.min(MAISON+6, chat.x));
-  if (temps%95===0) bruitE(t=>son.oiseau(t,Math.random()*1.4-.7));
+  if (temps%95===0 && sortie < 110) bruitE(t=>son.oiseau(t,Math.random()*1.4-.7));
   if (!sortie && chat.x+17 > MAISON-24 && chat.y > SOL-75){ sortie = 1; bruitE(t=>son.sort(t)); }
   if (sortie){ // il entre, la porte se referme, la maison s'allume
     chat.x = Math.min(MAISON-17, chat.x+1.6); chat.sens = 1; chat.vx = sortie < 30 ? 1.6 : 0;
-    if (++sortie === 60) annonce = {t:'Enfin à la maison !', reste:150};
-    if (sortie === 170){ const manque = etoiles.length-force();
+    if (++sortie === 60) annonce = {t:'Enfin à la maison !', reste:130};
+    sonsFete();
+    if (sortie === FIN_FETE){ const manque = etoiles.length-force();
       finir('Bravo Charry !', 'Charry est rentré chez lui, avec son sac de bijoux et la couronne de la reine des araignées. Il peut enfin dormir au chaud ! ' + (manque ? 'Étoiles : ' + force() + ' sur ' + etoiles.length + '.' : 'Et tu as toutes les étoiles !'), true); }
   }
   return false;
@@ -1262,26 +1264,76 @@ function gererRoute(){
 function fleur(x,y,t,c,i){ const v=Math.sin(temps*.035+i)*3*t; ctx.strokeStyle='#3f8f3a'; ctx.lineWidth=2.4*t; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(x,y-12*t,x+v,y-22*t); ctx.stroke(); ctx.fillStyle='#57ab4a'; ctx.beginPath(); ctx.ellipse(x+5*t,y-9*t,5*t,2.4*t,-.5,0,7); ctx.fill();
   if (i%4===3){ ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x+v-6*t,y-31*t); ctx.lineTo(x+v-3*t,y-26*t); ctx.lineTo(x+v,y-32*t); ctx.lineTo(x+v+3*t,y-26*t); ctx.lineTo(x+v+6*t,y-31*t); ctx.quadraticCurveTo(x+v+7*t,y-19*t,x+v,y-19*t); ctx.quadraticCurveTo(x+v-7*t,y-19*t,x+v-6*t,y-31*t); ctx.fill(); return; } // tulipe
   for (let j=0;j<6;j++){ const a=j*Math.PI/3+i; rond(x+v+Math.cos(a)*5.2*t,y-24*t+Math.sin(a)*5.2*t,3.7*t,c); } rond(x+v,y-24*t,3.4*t,c==='#ffd447'?'#8a4b22':'#ffd447'); }
+function buisson(x,y,t,c,i){ // un buisson rond, couvert de fleurs d'une seule couleur
+  if (x<camera-90 || x>camera+L+90) return; ctx.save(); ctx.translate(x,y); ctx.scale(t,t); ctx.rotate(Math.sin(temps*.02+i)*.012);
+  for (const [a,b,r] of [[-30,-12,17],[30,-12,17],[-15,-25,20],[15,-25,20],[0,-12,20]]) rond(a,b+2,r,'#3c8a3c'); for (const [a,b,r] of [[-29,-15,14],[29,-15,14],[-14,-28,17],[15,-28,17],[0,-15,18]]) rond(a,b,r,'#56a94c');
+  for (const [a,b] of [[-32,-17],[-17,-34],[-13,-15],[2,-25],[17,-37],[17,-14],[34,-18]]){ for (let j=0;j<5;j++){ const q=j*1.257+i+a; rond(a+Math.cos(q)*3.7,b+Math.sin(q)*3.7,2.9,c); } rond(a,b,2.5,c==='#ffd447'?'#8a4b22':'#ffd447'); }
+  ctx.restore();
+}
 const PETALES = ['#ff6f91','#ffffff','#ffd447','#b07cff','#ff9a4a','#ff5a5a','#7fb8ff'];
 const jardin = image(L,H,k=>{ const g=k.createLinearGradient(0,0,0,SOL); [['0','#4aa8ee'],['.6','#a8ddfa'],['1','#fff1c4']].forEach(([a,c])=>g.addColorStop(+a,c)); k.fillStyle=g; k.fillRect(0,0,L,H); });
+// --- Le soir et le feu d'artifice ---
+const FIN_FETE = 930;
+// Le bouquet final écrit un message : on dessine le texte en cachette, puis on garde un point lumineux tous les 5 pixels
+const MESSAGE = 'Bravo Charry !!!', DEPART_MESSAGE = 665, DUREE_MESSAGE = 215;
+const pointsMessage = (() => {
+  const l=720, h=110, c=document.createElement('canvas'); c.width=l; c.height=h; const k=c.getContext('2d'); k.textBaseline='middle'; k.textAlign='center'; k.font='bold 90px Arial,sans-serif'; k.font=`bold ${Math.floor(90*Math.min(1,700/k.measureText(MESSAGE).width))}px Arial,sans-serif`; k.fillText(MESSAGE,l/2,h/2);
+  const d=k.getImageData(0,0,l,h).data, P=[]; for (let y=2;y<h;y+=5) for (let x=2;x<l;x+=5) if (d[(y*l+x)*4+3]>120) P.push([x-l/2,y-h/2]); return P;
+})();
+function dessinerMessage(){
+  const t=sortie-DEPART_MESSAGE; if (t<0 || t>MONTEE+DUREE_MESSAGE) return; const y=105;
+  if (t<MONTEE){ for (const x of [160,320,480,640]) for (let i=0;i<7;i++){ const q=1-(1-t/MONTEE)**2; ctx.globalAlpha=1-i/7; rond(x+Math.sin(t*.5+i)*1.3,SOL-60+(y-SOL+60)*q+i*6,2.6-i*.25,i?'#ffb347':'#fff6d0'); } ctx.globalAlpha=1; return; }
+  const q=t-MONTEE, g=1-(1-Math.min(1,q/26))**3, fin=Math.max(0,(q-160)/(DUREE_MESSAGE-160)), C=['#ff6f91','#ffb347','#ffe14d','#7dff9a','#7fe0ff','#c79bff'];
+  if (q<40){ ctx.globalAlpha=(1-q/40)*.6; for (const x of [160,320,480,640]) halo(x,y,130*g,'255,235,190'); }
+  pointsMessage.forEach(([u,v],i)=>{ const x0=Math.round((u+240)/160)*160-240, s=hasard(i+1400); ctx.globalAlpha=Math.max(0,1-fin*(.8+s*.6))*((i*7+temps)%23<2?.45:1); rond(400+x0+(u-x0)*g,y+v*g+fin*fin*(30+s*40),2.35,i%9===0?'#fff':C[Math.floor((u+360)/120)%6]); }); ctx.globalAlpha=1;
+}
+
+const soir = () => Math.max(0,Math.min(1,(sortie-70)/140)); // 0 : plein jour, 1 : nuit
+const FORMES = {
+  boule: i => { const a=i*2.399, r=Math.sqrt((i+.5)/60); return [Math.cos(a)*r,Math.sin(a)*r]; },
+  anneau: i => { const a=i*Math.PI/30, r=i%2?1:.55; return [Math.cos(a)*r,Math.sin(a)*r]; },
+  coeur: i => { const a=i*Math.PI/30; return [Math.sin(a)**3, -(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16]; },
+  etoile: i => { const k=i/6, j=Math.floor(k), q=k-j, p=n=>{ const a=n*Math.PI/5-Math.PI/2, r=n%2?.42:1; return [Math.cos(a)*r,Math.sin(a)*r]; }, [a,b]=[p(j),p(j+1)]; return [a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q]; },
+  cicatrice: i => { const P=[[.12,-1],[-.55,.12],[-.06,.12],[-.3,1],[.55,-.22],[.08,-.22],[.5,-1]], T=[1.31,.49,.91,1.49,.47,.89,.38], tot=T.reduce((a,b)=>a+b); let q=i/60*tot, j=0; while (q>T[j]) q-=T[j++]; const a=P[j], b=P[(j+1)%7], k=q/T[j]; return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]; }, // l'éclair de Charry
+  baguette: i => { if (i<32){ const k=(i>>1)/15, e=(i%2?1:-1)*(k<.3?.085:.045); return [-.95+k*1.3+e,.95-k*1.3+e]; } const j=i-32, a=(j%9)*Math.PI*2/9+.2, r=.2+Math.floor(j/9)*.17; return [.5+Math.cos(a)*r,-.5+Math.sin(a)*r]; }, // le bâton, et des étincelles au bout
+  chat: i => { if (i<8) return [[-.42,-.12],[-.34,-.12],[.42,-.12],[.34,-.12],[0,.16],[-.06,.12],[.06,.12],[0,.24]][i]; const P=[[-.8,-.95],[-.35,-.62],[.35,-.62],[.8,-.95],[.86,-.1],[.7,.45],[.3,.78],[-.3,.78],[-.7,.45],[-.86,-.1]], k=(i-8)/52*10, j=Math.floor(k)%10, q=k-Math.floor(k), a=P[j], b=P[(j+1)%10]; return [a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q]; }
+};
+// départ (en images), x et y sur l'écran, taille, couleur, forme
+const FUSEES = [[200,200,120,75,'#ff6f91','boule'],[232,600,95,80,'#7fe0ff','boule'],[262,390,80,85,'#ffd447','anneau'],[292,120,100,70,'#b07cff','boule'],[312,690,130,72,'#7dff9a','anneau'],[350,230,112,96,'#ffe14d','cicatrice'],[374,690,95,74,'#7fe0ff','boule'],[412,320,118,104,'#e8a25c','baguette'],[434,115,120,70,'#7dff9a','boule'],[466,610,85,76,'#ff5a5a','coeur'],[492,390,92,76,'#b07cff','etoile'],[520,110,100,70,'#ffd447','boule'],[532,700,95,72,'#b07cff','boule'],[544,250,140,62,'#7fe0ff','boule'],[556,560,145,62,'#ff9a4a','boule'],[572,400,130,104,'#ffb347','chat'],[760,95,225,48,'#ff6f91','boule'],[785,705,225,48,'#7fe0ff','boule'],[810,250,225,48,'#ffd447','anneau']];
+const MONTEE = 34, ECLAT = 95;
+function sonsFete(){ if (sortie===DEPART_MESSAGE) for (const p of [-.6,0,.6]) bruitE(t=>son.fusee(t,p)); if (sortie===DEPART_MESSAGE+MONTEE) [-.6,0,.6].forEach((p,i)=>bruitE(t=>son.artifice(t+i*.09,p,.7))); if (sortie===DEPART_MESSAGE+MONTEE+30) bruitE(t=>son.sort(t)); for (const [d,x,,r] of FUSEES){ if (sortie===d) bruitE(t=>son.fusee(t,x/L*1.6-.8)); if (sortie===d+MONTEE) bruitE(t=>son.artifice(t,x/L*1.6-.8,r>100?1:.65)); } }
+function dessinerSoir(){
+  const n=soir(); if (!n) return; const m=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k)), c=n<.5 ? m([255,255,255],[255,168,130],n*2) : m([255,168,130],[52,58,128],n*2-1);
+  ctx.save(); ctx.translate(Math.round(camera),0); ctx.globalCompositeOperation='multiply'; ctx.fillStyle=`rgb(${c})`; ctx.fillRect(0,0,L,H); ctx.globalCompositeOperation='source-over'; // la lumière baisse sur tout le paysage
+  const e=Math.max(0,n*2-1); for (let i=0;i<70;i++){ ctx.globalAlpha=e*(.3+.6*Math.abs(Math.sin(temps*.02+i))); rond(hasard(i+1000)*L,hasard(i+1100)*165,.7+hasard(i+1200)*1.1,'#fff'); } ctx.globalAlpha=e; halo(728,188,80,'255,245,210'); rond(728,188,25,'#fff6d8'); rond(720,182,5,'#eadfb4'); rond(736,196,6,'#eadfb4'); ctx.restore();
+  ctx.save(); ctx.globalAlpha=n; for (const s of [-78,78]) fenetre(MAISON,s,true); halo(MAISON,SOL-164,34,'255,220,110'); rond(MAISON,SOL-164,13,'#ffd75e'); ctx.fillStyle='#8a5a34'; ctx.fillRect(MAISON-1.5,SOL-177,3,26); ctx.fillRect(MAISON-13,SOL-165.5,26,3); ctx.restore();
+  for (let i=0;i<12;i++){ ctx.globalAlpha=e*(.3+.7*Math.abs(Math.sin(temps*.03+i))); const x=camera+hasard(i+1300)*L+Math.sin(temps*.012+i)*24, y=SOL-15-hasard(i+1310)*70; halo(x,y,12,'225,255,130'); rond(x,y,1.8,'#f3ffb0'); } ctx.globalAlpha=1; // lucioles
+  ctx.save(); ctx.translate(Math.round(camera),0); ctx.lineCap='round';
+  for (const [d,x,y,r,coul,forme] of FUSEES){ const t=sortie-d; if (t<0 || t>MONTEE+ECLAT) continue;
+    if (t<MONTEE){ const q=1-(1-t/MONTEE)**2, fy=SOL-60+(y-SOL+60)*q; for (let i=0;i<7;i++){ ctx.globalAlpha=1-i/7; rond(x+Math.sin(t*.5+i)*1.3,fy+i*6,2.6-i*.25,i?'#ffb347':'#fff6d0'); } ctx.globalAlpha=1; continue; }
+    const q=(t-MONTEE)/ECLAT, g=1-(1-Math.min(1,q*2.1))**3, a=q<.45?1:Math.max(0,1-(q-.45)/.55), chute=q*q*46; ctx.globalAlpha=a*.6; if (q<.5) halo(x,y,r*1.5*g,'255,235,190');
+    for (let i=0;i<60;i++){ const [u,v]=FORMES[forme](i), px=x+u*r*g, py=y+v*r*g+chute; ctx.globalAlpha=a*(q>.5 && (i+temps)%5===0 ? .25 : 1); if (q<.4 && !['chat','cicatrice','baguette'].includes(forme)){ ctx.strokeStyle=coul; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x+u*r*g*.78,y+v*r*g*.78+chute); ctx.lineTo(px,py); ctx.stroke(); } rond(px,py,forme==='chat'||forme==='cicatrice'||forme==='baguette'?3.1:2.3,forme==='baguette' && i>31 ? ['#fff','#ff8fd0','#7fe0ff'][i%3] : i%4===0?'#fff':coul); }
+    ctx.globalAlpha=1; }
+  dessinerMessage(); ctx.restore();
+}
 function dessinerFondRoute(){
   const d=camera-ROUTE; ctx.drawImage(jardin,0,0);
-  ctx.save(); ctx.translate(140,85); ctx.rotate(temps*.0025); ctx.fillStyle='rgba(255,236,140,.38)'; for (let i=0;i<12;i++){ ctx.rotate(Math.PI/6); ctx.beginPath(); ctx.moveTo(-9,48); ctx.lineTo(0,118); ctx.lineTo(9,48); ctx.fill(); } ctx.restore(); halo(140,85,190,'255,240,150'); rond(140,85,42,'#ffe45c'); // soleil souriant
-  rond(128,79,3.6,'#a86414'); rond(152,79,3.6,'#a86414'); ctx.strokeStyle='#a86414'; ctx.lineWidth=3; ctx.lineCap='round'; ctx.beginPath(); ctx.arc(140,86,14,.35,Math.PI-.35); ctx.stroke();
-  ctx.lineWidth=7; ['#ff6b6b','#ffa94d','#ffe066','#69db7c','#4dabf7','#9775fa'].forEach((c,i)=>{ ctx.globalAlpha=.42; ctx.strokeStyle=c; ctx.beginPath(); ctx.arc(560-d*.12,SOL+20,285-i*7,Math.PI,0); ctx.stroke(); }); ctx.globalAlpha=1; // arc-en-ciel
+  const soleil=85+soir()*330; ctx.save(); ctx.translate(140,soleil); ctx.rotate(temps*.0025); ctx.fillStyle='rgba(255,236,140,.38)'; for (let i=0;i<12;i++){ ctx.rotate(Math.PI/6); ctx.beginPath(); ctx.moveTo(-9,48); ctx.lineTo(0,118); ctx.lineTo(9,48); ctx.fill(); } ctx.restore(); halo(140,soleil,190,'255,240,150'); rond(140,soleil,42,'#ffe45c'); // soleil
+  ctx.lineWidth=7; ['#ff6b6b','#ffa94d','#ffe066','#69db7c','#4dabf7','#9775fa'].forEach((c,i)=>{ ctx.globalAlpha=.42*Math.max(0,1-soir()*2); ctx.strokeStyle=c; ctx.beginPath(); ctx.arc(560-d*.12,SOL+20,285-i*7,Math.PI,0); ctx.stroke(); }); ctx.globalAlpha=1; // arc-en-ciel
   for (let i=0;i<5;i++){ const x=((i*235-d*.12+temps*.12)%1180+1180)%1180-150, y=48+hasard(i+970)*70; for (const [a,b,r] of [[-30,4,17],[-8,-6,24],[20,-2,21],[42,6,14]]) rond(x+a,y+b,r,'rgba(255,255,255,.92)'); }
   for (const [p,y,r,c,n] of [[.18,SOL+150,270,'#9fd88a',5],[.35,SOL+205,300,'#7fc76c',6]]) for (let i=0;i<n;i++) rond(i*330-d*p-60,y,r-hasard(i+980)*35,c);
   for (let i=0;i<9;i++){ const x=40+i*190-d*.5, h=60+hasard(i+990)*28; if (x<-80||x>L+80) continue; boite(x-6,SOL-h,12,h,3,'#8a5a34'); const c=i%2?'#ffb3cf':'#5fb556', c2=i%2?'#ff93bb':'#4a9e45'; for (const [a,b,r] of [[-22,0,23],[22,0,23],[0,-20,28],[0,2,22]]) rond(x+a,SOL-h-14+b,r,b<-9?c:c2); for (let j=0;j<6;j++) rond(x-24+hasard(i*9+j)*48,SOL-h-34+hasard(i*7+j)*36,2.6,i%2?'#fff':'#ff6b5a'); }
-  for (let i=0;i<70;i++){ const x=i*26-d*.75; if (x<-20||x>L+20) continue; fleur(x+hasard(i)*14,SOL-3-hasard(i+31)*12,.55+hasard(i+7)*.25,PETALES[i%7],i); }
 }
+function fenetre(x,s,ferme){ boite(x+s-25,SOL-98,50,46,4,'#8a5a34'); if (ferme) halo(x+s,SOL-75,58,'255,220,110'); boite(x+s-20,SOL-93,40,36,2,ferme?'#ffd75e':'#8fd0f5'); if (ferme && s>0){ rond(x+s,SOL-70,9,'#f08a3c'); tri(x+s-9,SOL-73,x+s-7,SOL-86,x+s-1,SOL-78,'#f08a3c'); tri(x+s+1,SOL-78,x+s+7,SOL-86,x+s+9,SOL-73,'#f08a3c'); rond(x+s-3.5,SOL-71,1.8,'#22162a'); rond(x+s+3.5,SOL-71,1.8,'#22162a'); } ctx.fillStyle='#8a5a34'; ctx.fillRect(x+s-1.5,SOL-93,3,36); ctx.fillRect(x+s-20,SOL-77,40,3); boite(x+s-28,SOL-53,56,9,3,'#a8693c'); for (let i=0;i<4;i++) fleur(x+s-20+i*13,SOL-52,.55,PETALES[(i+(s>0?3:0))%7],i); }
 function dessinerRoute(){
   const x=MAISON, ferme=sortie>45; boite(ROUTE,SOL,1600,17,0,'#f0d59a'); ctx.fillStyle='#dcb870'; for (let i=0;i<60;i++) ctx.fillRect(ROUTE+i*27+hasard(i)*12,SOL+5+hasard(i+3)*8,7,2.5); // chemin de sable
+  [[130,0],[330,1],[560,3],[770,4],[990,6],[1560,5]].forEach(([a,i])=>buisson(ROUTE+a,SOL,.8+hasard(i+40)*.25,PETALES[i],i)); [[215,.95,0],[236,1.15,1],[257,.9,2],[440,1.1,3],[462,.9,4],[655,.95,5],[676,1.15,2],[697,.9,6],[868,1.1,1],[890,.9,0]].forEach(([a,t,i])=>fleur(ROUTE+a,SOL+1,t,PETALES[i],i)); // buissons et quelques fleurs
   // la maison
   for (let i=0;i<6;i++){ const q=(temps*.006+i/6)%1; ctx.globalAlpha=.75*(1-q); if (sortie>60){ const a=x+84+Math.sin(q*6+i)*12, b=SOL-245-q*95, r=6+q*6; ctx.fillStyle='#ff5a7a'; ctx.beginPath(); ctx.moveTo(a,b+r); ctx.bezierCurveTo(a-r*2,b-r*.4,a-r*.8,b-r*1.7,a,b-r*.5); ctx.bezierCurveTo(a+r*.8,b-r*1.7,a+r*2,b-r*.4,a,b+r); ctx.fill(); } else rond(x+84+q*26,SOL-245-q*85,7+q*13,'#fff'); } ctx.globalAlpha=1;
   boite(x+70,SOL-236,28,62,2,'#b5563c'); boite(x+66,SOL-242,36,9,2,'#8f3f2c'); boite(x-115,SOL-132,230,132,4,'#fff0cf'); ctx.fillStyle='#e8d0a0'; ctx.fillRect(x-115,SOL-14,230,14);
   tri(x-142,SOL-126,x,SOL-232,x+142,SOL-126,'#d9523f'); ctx.strokeStyle='#b53c2d'; ctx.lineWidth=3; ctx.beginPath(); for (let i=1;i<4;i++){ ctx.moveTo(x-142+i*34,SOL-126-i*25+3); ctx.lineTo(x+142-i*34,SOL-126-i*25+3); } ctx.stroke(); boite(x-146,SOL-130,292,9,4,'#8f3f2c');
   rond(x,SOL-164,17,'#fff0cf'); rond(x,SOL-164,13,ferme?'#ffd75e':'#8fd0f5'); ctx.fillStyle='#8a5a34'; ctx.fillRect(x-1.5,SOL-177,3,26); ctx.fillRect(x-13,SOL-165.5,26,3);
-  for (const s of [-78,78]){ boite(x+s-25,SOL-98,50,46,4,'#8a5a34'); if (ferme) halo(x+s,SOL-75,58,'255,220,110'); boite(x+s-20,SOL-93,40,36,2,ferme?'#ffd75e':'#8fd0f5'); if (ferme && s>0){ rond(x+s,SOL-70,9,'#f08a3c'); tri(x+s-9,SOL-73,x+s-7,SOL-86,x+s-1,SOL-78,'#f08a3c'); tri(x+s+1,SOL-78,x+s+7,SOL-86,x+s+9,SOL-73,'#f08a3c'); rond(x+s-3.5,SOL-71,1.8,'#22162a'); rond(x+s+3.5,SOL-71,1.8,'#22162a'); } ctx.fillStyle='#8a5a34'; ctx.fillRect(x+s-1.5,SOL-93,3,36); ctx.fillRect(x+s-20,SOL-77,40,3); boite(x+s-28,SOL-53,56,9,3,'#a8693c'); for (let i=0;i<4;i++) fleur(x+s-20+i*13,SOL-52,.55,PETALES[(i+(s>0?3:0))%7],i); }
+  for (const s of [-78,78]) fenetre(x,s,ferme);
   ctx.fillStyle='#8a4b22'; ctx.beginPath(); ctx.roundRect(x-31,SOL-86,62,86,[31,31,0,0]); ctx.fill(); ctx.fillStyle=ferme?'#4fa3d8':'#4a2a1c'; ctx.beginPath(); ctx.roundRect(x-25,SOL-80,50,80,[25,25,0,0]); ctx.fill();
   if (ferme){ rond(x+16,SOL-36,3.6,'#ffd447'); rond(x,SOL-58,9,'#cfeeff'); } else { halo(x,SOL-36,46,'255,205,110'); ctx.fillStyle='#4fa3d8'; ctx.beginPath(); ctx.moveTo(x+25,SOL); ctx.lineTo(x+48,SOL+4); ctx.lineTo(x+48,SOL-70); ctx.lineTo(x+25,SOL-62); ctx.fill(); }
   ctx.font='bold 13px Georgia,serif'; ctx.textAlign='center'; boite(x-40,SOL-113,80,20,5,'#8a5a34'); ctx.fillStyle='#fff0cf'; ctx.fillText('CHARRY',x,SOL-98);
@@ -1289,8 +1341,8 @@ function dessinerRoute(){
 }
 function dessinerDevantRoute(){ // fleurs et papillons au premier plan
   const c=chat; if (sortie < 30){ const t=taille(); couronne(c.x+17+c.sens*9*t,c.y+c.h-29*t,.62*t); }
-  for (let i=0;i<78;i++){ const x=ROUTE+i*21+hasard(i+60)*12; if (x<camera-30||x>camera+L+30) continue; fleur(x,SOL+34+hasard(i+61)*16,.95+hasard(i+62)*.45,PETALES[(i*3)%7],i); }
-  for (let i=0;i<7;i++){ const x=ROUTE+120+i*215+Math.sin(temps*.013+i*2)*70, y=SOL-90-hasard(i+66)*70+Math.sin(temps*.05+i)*18, a=4+Math.abs(Math.sin(temps*.3+i))*7; ctx.fillStyle=PETALES[(i*2)%7]; for (const s of [-1,1]){ ctx.beginPath(); ctx.ellipse(x+s*a*.7,y-3,a*.75,6.5,s*.4,0,7); ctx.ellipse(x+s*a*.55,y+5,a*.5,4.4,-s*.4,0,7); ctx.fill(); } boite(x-1.2,y-7,2.4,15,1,'#3a2a3a'); }
+  for (const [x,i] of [[60,3],[520,1],[930,4],[1500,0]]) buisson(ROUTE+x,SOL+66,1.05,PETALES[i],i+20);
+  if (soir() < .35) for (let i=0;i<7;i++){ const x=ROUTE+120+i*215+Math.sin(temps*.013+i*2)*70, y=SOL-90-hasard(i+66)*70+Math.sin(temps*.05+i)*18, a=4+Math.abs(Math.sin(temps*.3+i))*7; ctx.fillStyle=PETALES[(i*2)%7]; for (const s of [-1,1]){ ctx.beginPath(); ctx.ellipse(x+s*a*.7,y-3,a*.75,6.5,s*.4,0,7); ctx.ellipse(x+s*a*.55,y+5,a*.5,4.4,-s*.4,0,7); ctx.fill(); } boite(x-1.2,y-7,2.4,15,1,'#3a2a3a'); }
 }
 // ====== LE TRAIN FANTÔME ======
 let trajet = 0; // 0 : à la gare, sinon le nombre d'images depuis le départ
@@ -1694,7 +1746,7 @@ function dessiner(){
   blocs.forEach(dessinerBloc); lucioles();
   etoiles.forEach((e,i)=>{ if(!e.prise) halo(e.x,e.y,36,'255,215,90'), etoile(e.x, e.y+Math.sin(temps*.06+i)*3, 14); });
   bonus.forEach(b=>{ if(!b.attente) dessinerBonus(b); }); dessinerPorte(); ennemis.forEach(dessinerEnnemi); dessinerObstacles(); dessinerBoss(); dessinerSorts(); dessinerEffets(); dessinerRecolte(); if (sortie < 30){ if (trajet) ctx.save(), ctx.translate(0,-46); dessinerChat(); if (trajet) ctx.restore(); else dessinerBulle(); }
-  if (lieu==='route') dessinerDevantRoute();
+  if (lieu==='route'){ dessinerDevantRoute(); dessinerSoir(); }
   ctx.font='bold 22px system-ui,sans-serif'; ctx.textAlign='center'; ctx.lineJoin='round';
   for (const m of messages){ const y=Math.max(30,m.y-(50-m.reste)); ctx.strokeStyle='#fff'; ctx.lineWidth=5; ctx.strokeText(m.t,m.x,y); ctx.fillStyle='#a81522'; ctx.fillText(m.t,m.x,y); }
   ctx.restore();
@@ -1750,6 +1802,11 @@ function creerSon(a){
     sifflet(t){ // « tchou-tchouuu » de fantôme
       for (const [q,d] of [[0,.35],[.5,1.5]]) for (const [h,v] of [[466,.09],[554,.08],[698,.06]]){ const o=osc('triangle',h), g=gain(0); o.frequency.setValueAtTime(h*.94,t+q); o.frequency.linearRampToValueAtTime(h,t+q+.12); o.frequency.linearRampToValueAtTime(h*(d>1?.86:1),t+q+d); g.gain.setValueAtTime(0,t+q); g.gain.linearRampToValueAtTime(v,t+q+.06); g.gain.setValueAtTime(v,t+q+d*.6); g.gain.linearRampToValueAtTime(0,t+q+d); o.connect(g); g.connect(bruits); g.connect(echo); o.start(t+q); o.stop(t+q+d); }
       const n=bruit(t,2), k=filtre('highpass',1800), g=enveloppe(t,.1,.09,1.9); n.connect(k).connect(g).connect(bruits);
+    },
+    fusee(t,p){ const c=cote(p), o=osc('sine',500), g=enveloppe(t,.08,.05,.55); o.frequency.setValueAtTime(480,t); o.frequency.exponentialRampToValueAtTime(1900,t+.52); o.connect(g).connect(c); o.start(t); o.stop(t+.56); const n=bruit(t,.55), k=filtre('highpass',2600), e=enveloppe(t,.1,.05,.54); n.connect(k).connect(e).connect(c); },
+    artifice(t,p,v){ // « pop ! » puis des crépitements
+      const c=cote(p), o=osc('sine',150), g=enveloppe(t,.004,.42*v,.3), n=bruit(t,.5), k=filtre('lowpass',1500), e=enveloppe(t,.004,.3*v,.48); o.frequency.setValueAtTime(170,t); o.frequency.exponentialRampToValueAtTime(48,t+.26); o.connect(g).connect(c); o.start(t); o.stop(t+.31); n.connect(k).connect(e).connect(c);
+      for (let i=0;i<14;i++){ const q=t+.25+Math.random()*.85, m=bruit(q,.02), b=filtre('bandpass',3000+Math.random()*3000,3), h=enveloppe(q,.002,.2*v,.018); m.connect(b).connect(h).connect(c); }
     },
     oiseau(t,p){ const c=cote(p); for (let i=0;i<3+Math.floor(Math.random()*3);i++){ const q=t+i*.13, h=2300+Math.random()*900, o=osc('sine',h), g=enveloppe(q,.012,.055,.1); o.frequency.setValueAtTime(h,q); o.frequency.exponentialRampToValueAtTime(h*1.35,q+.05); o.frequency.exponentialRampToValueAtTime(h*.9,q+.1); o.connect(g).connect(c); o.start(q); o.stop(q+.11); } },
     cliquetis(t,p,v){ const c=cote(p); for (let i=0,q=t;i<11;i++){ const n=bruit(q,.025), k=filtre('bandpass',2300+Math.random()*1800,5), g=enveloppe(q,.002,.75*v,.022); n.connect(k).connect(g).connect(c); q+=.035+Math.random()*.05; } }, // petites pattes
