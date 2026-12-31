@@ -52,7 +52,7 @@ p{color:var(--muted-foreground,#666);font-size:14px;line-height:1.5}
 <p>Clavier : flèches gauche et droite pour marcher, Espace ou flèche du haut pour sauter, B pour le bouclier, X pour lancer des sorts contre les boss. Sur téléphone, utilise les boutons.</p>
 <p><b>Force</b> : chaque étoile rend le chat plus grand, plus rapide, et il saute plus haut. Il repousse les chiens squelettes à 6 étoiles, les monstres à 14, les zombies à 17, les momies à 20, les loups-garous à 22, les sorcières à 24, les ogres à 28, puis les habitants de l'enfer et de la grotte de 30 à 38.</p>
 <p><b>Obstacles</b> : saute par-dessus les ronces et les citrouilles qui roulent. Attends que les flammes s'éteignent. Le champignon bleu te fait rebondir très haut.</p>
-<p><b>Bouclier</b> : garde la touche B (ou le bouton Bouclier) appuyée : Charry reste protégé tant que tu appuies. Attention, le bouclier n'empêche pas de tomber dans les trous ! Contre Sombregriffe, il lui renvoie ses sorts !</p>
+<p><b>Bouclier</b> : garde la touche B (ou le bouton Bouclier) appuyée : Charry est protégé tant qu'il reste de l'énergie dans la petite barre bleue (5 secondes). Relâche pour la recharger. Derrière le bouclier, Charry ne peut pas lancer de sorts : à toi de choisir le bon moment ! Attention, le bouclier n'empêche pas de tomber dans les trous ! Contre Sombregriffe, il lui renvoie ses sorts !</p>
 <p><b>Combats de boss</b> : garde le bouton Sort (ou la touche X) appuyé. Charry vise tout seul et la baguette choisit le meilleur élément : la glace gèle, le feu brûle, l'éclair frappe fort et le vent repousse. Pour choisir toi-même au clavier : F, G, E ou V. Tu peux aussi sauter sur la tête des boss.</p>
 <p><b>Sombregriffe</b> t'attend derrière la porte dorée. Quand sa baguette brille en vert, prépare-toi à esquiver. Quand des étoiles tournent autour de sa tête, il est épuisé : attaque ! Une fois vaincu, ramasse sa clé pour ouvrir la vieille porte… si tu l'oses.</p>
 <p><b>Le serpent géant</b> : quand il recule la tête et que « ! » apparaît, éloigne-toi, il va mordre. Ses crochets restent plantés dans le sol : c'est le moment d'attaquer ! Saute par-dessus l'onde de sa queue et renvoie son venin avec le bouclier (B). Il garde la porte du trésor ! Ouvre le coffre, ramasse le sac pour tout emporter, puis file vers la sortie… mais méfie-toi !</p>
@@ -92,7 +92,12 @@ const VITESSE_PAR_ETOILE = 0.05;  // vitesse gagnée à chaque étoile
 const SAUT_PAR_ETOILE = 0.085;    // hauteur de saut gagnée à chaque étoile
 const TAILLE_PAR_ETOILE = 0.017; // taille gagnée à chaque étoile
 const VIES_MAX = 8;
-const DUREE_BOUCLIER = 30; // le bouclier reste allumé tant qu'on appuie, puis s'éteint en une demi-seconde
+const DUREE_BOUCLIER = 15;    // quand on relâche, le bouclier s'éteint en un quart de seconde
+// DIFFICULTÉ : plus ENERGIE_BOUCLIER est petit, plus le jeu est difficile (en images, 60 = 1 seconde)
+const ENERGIE_BOUCLIER = 300, RECHARGE_ENERGIE = 360; // 5 s de bouclier, 6 s pour tout recharger
+const VITESSE_BOSS = 4;       // les boss jouent un coup de plus toutes les 4 images (3 = plus dur, 6 = plus facile)
+const DUREE_GEL = 50;         // durée pendant laquelle un boss reste gelé
+const SEUIL_ENERGIE = .4;     // si la barre est vide, il faut attendre qu'elle remonte à 40 %
 const VOLUME_MUSIQUE = 0.5;   // de 0 (rien) à 1 (fort)
 const VOLUME_BRUITAGES = 0.7; // momies, sorcières et ogres
 const VOLUME_PLUIE = 0.5;     // pluie mêlée à la musique
@@ -143,7 +148,7 @@ const PORTE = ZONE*3+648;
 // Le repaire de Sombregriffe, derrière la porte dorée
 blocs.push([TRESOR,SOL,1000,60],[ANTRE,SOL,1000,60],[ANTRE+230,250,120,18],[SALLE,SOL,1000,60],[SALLE+170,250,120,18],[SALLE+710,250,120,18]);
 placesBonus.push([SALLE+230,325,'coeur'],[SALLE+780,325,'coeur'],[SALLE+500,325,'bouclier']);
-let bulle = 0;
+let bulle = 0, energie = 1, vide = false; // énergie du bouclier, de 0 à 1
 placesBonus.push([ANTRE+130,325,'coeur'],[ANTRE+400,325,'coeur'],[ANTRE+630,325,'coeur']);
 let sac = false, recolte = 0, sortie = 0, enfer = false, trone = false, lieu = ''; // lieu : '', 'gare', 'grotte' ou 'route'
 // La gare, puis la grotte des araignées
@@ -178,7 +183,7 @@ function nouvellePartie(){
   ennemis = placesEnnemis.map(([type,x,min,max,roi]) => ({type,x,min,max,roi,...TYPES[type],sens:-1,saut:0,phase:0}));
   bonus = placesBonus.map(([x,y,nom]) => ({x,y,nom,attente:0}));
   pouvoirs = {ailes:0,bouclier:0,aimant:0}; sautAvant = false; messages = []; danger = 0;
-  bulle = 0; sac = false; recolte = sortie = 0; enfer = trone = false; lieu = ''; trajet = 0; feux = []; explosions = []; antre = tresor = false; cle = null; coffre = 0; salle = false; fondu = 0; sorts = []; recharges = {}; demandes = {}; pause = 0; impact = null; boss = nouveauBoss(); if (sauvegarde.boss){ chat.x = ZONE*2+2240; chat.sur = chat.x; camera = chat.x-L/2.5; }
+  bulle = 0; energie = 1; vide = false; sac = false; recolte = sortie = 0; enfer = trone = false; lieu = ''; trajet = 0; feux = []; explosions = []; antre = tresor = false; cle = null; coffre = 0; salle = false; fondu = 0; sorts = []; recharges = {}; demandes = {}; pause = 0; impact = null; boss = nouveauBoss(); if (sauvegarde.boss){ chat.x = ZONE*2+2240; chat.sur = chat.x; camera = chat.x-L/2.5; }
   if (sauvegarde.volde){ const {serpent, enfer:e} = sauvegarde; entrerSalle(); if (e===7) entrerRoute(); else if (e>4) entrerGrotte(e===6); else if (e===4) entrerGare(); else if (e===3) entrerTrone(); else if (e) entrerEnfer(e===2); else if (serpent) entrerAntre(); }
   obstacles = placesObstacles.map(([z,type,x,min],i)=>({type, x:x+z*ZONE, depart:x+z*ZONE, min:(min||0)+z*ZONE, attente:0, cycle:i*70, ecrase:0})); foudre = {attente:260, force:0, points:[], tonnerre:-1};
   vies = NOMBRE_VIES; camera = Math.max(0, chat.x-L/2.5);
@@ -221,10 +226,13 @@ function perdreVie(tombe){
 function avancer(){
   temps++;
   if (chat.protege) chat.protege--;
-  if (touches.bulle || demandes.bulle){
+  if (vide && energie >= SEUIL_ENERGIE) vide = false;
+  if ((touches.bulle || demandes.bulle) && !vide){
     if (!bulle){ messages.push({x:chat.x+17, y:chat.y-26, t:'Boucliaou !', reste:35}); if (audio && sonActif) son.sort(audio.currentTime+.01); }
-    bulle = DUREE_BOUCLIER; demandes.bulle = 0;
-  } else if (bulle) bulle--;
+    bulle = DUREE_BOUCLIER; demandes.bulle = 0; energie = Math.max(0, energie-1/ENERGIE_BOUCLIER);
+    if (!energie){ vide = true; bulle = 0; messages.push({x:chat.x+17, y:chat.y-26, t:'Plus de bouclier !', reste:60}); if (audio && sonActif) son.rebond(audio.currentTime+.01); }
+  } else { if (bulle) bulle--; energie = Math.min(1, energie+1/RECHARGE_ENERGIE); }
+  $('bulle').classList.toggle('inactif', vide);
   chat.vx = ((touches.droite - touches.gauche) || elan) * (VITESSE_CHAT + force()*VITESSE_PAR_ETOILE);
   if (chat.colle){ chat.colle--; chat.vx *= .45; } // pris dans une toile d'araignée
   if (chat.vx) chat.sens = Math.sign(chat.vx);
@@ -289,7 +297,8 @@ function avancer(){
     }
     if (touche && !chat.protege && !pouvoirs.bouclier){ perdreVie(false); if (etat !== 'jeu') return; }
   }
-  const pique = gererObstacles(); if (gererBoss() || pique){ perdreVie(false); if (etat !== 'jeu') return; }
+  const pique = gererObstacles(); let aie = gererBoss(); if (combat() && temps%VITESSE_BOSS===0) aie = gererBoss() || aie;
+  if (aie || pique){ perdreVie(false); if (etat !== 'jeu') return; }
   // Danger : de 0 (tranquille) à 1 (un ennemi plus fort que toi est tout près)
   let menace = 0;
   if (!pouvoirs.bouclier) for (const d of ennemis) if (!d.ko && force() < d.force) menace = Math.max(menace, 1-Math.abs(d.x+d.l/2-chat.x-17)/300);
@@ -652,10 +661,10 @@ const SALVE = [-.55, 0, .55]; // angles des trois sorts lancés d'un coup
 const DEGATS_PETIT = 1;       // dégâts des deux sorts de côté
 // Les 4 éléments : formule, couleur, dégâts, recharge (en images, 60 = 1 seconde)
 const ELEMENTS = {
-  feu:    {formule:'Flammiaou !',   couleur:'#ff8a2e', degats:2, recharge:80},
-  glace:  {formule:'Glaglachat !',  couleur:'#9fe8ff', degats:2, recharge:80},
-  eclair: {formule:'Éclairchat !',  couleur:'#fff27a', degats:4, recharge:120},
-  vent:   {formule:'Ventronron !',  couleur:'#c9ffe6', degats:2, recharge:80}
+  feu:    {formule:'Flammiaou !',   couleur:'#ff8a2e', degats:2, recharge:125},
+  glace:  {formule:'Glaglachat !',  couleur:'#9fe8ff', degats:2, recharge:125},
+  eclair: {formule:'Éclairchat !',  couleur:'#fff27a', degats:4, recharge:190},
+  vent:   {formule:'Ventronron !',  couleur:'#c9ffe6', degats:2, recharge:170}
 };
 let sorts = [], recharges = {}, demandes = {}, pause = 0, impact = null;
 const combat = () => !!boss && boss.actif && boss.pv > 0;
@@ -680,7 +689,7 @@ function toucher(el, petit){
   const b = boss, gele = b.gel > 0, E = ELEMENTS[el] || {couleur:'#4dff7c', degats:8}; b.eclat = 12; b.couleur = E.couleur;
   let degats = E.degats * (b.etat==='sonne' ? 2 : 1), texte = 'Aïe';
   if (el==='feu'){ b.brule = 120; if (gele){ degats += 5; b.gel = 0; texte = 'CHOC THERMIQUE !'; } }
-  if (el==='glace'){ b.brule = 0; if (!b.degele){ b.gel = 110; b.degele = 330; texte = 'GELÉ !'; } }        // pas de gel en continu
+  if (el==='glace'){ b.brule = 0; if (!b.degele){ b.gel = DUREE_GEL; b.degele = 420; texte = 'GELÉ !'; } }        // pas de gel en continu
   if (el==='eclair') texte = 'BZZZT !';
   if (el==='vent'){ b.pousse = chat.x+17 < b.x+b.l/2 ? 11 : -11; b.ondes = []; b.tirs = []; texte = 'FOUUUH !'; }
   blesserBoss(degats, texte);
@@ -696,7 +705,7 @@ function choisirSort(){ // un seul bouton : la baguette choisit le sort le plus 
 function gererSorts(){
   const b = boss; if (pause) pause--; if (b.eclat) b.eclat--; if (b.degele) b.degele--; if (impact && !--impact.reste) impact = null;
   for (const el in ELEMENTS) if (recharges[el]) recharges[el]--;
-  if (!pause){
+  if (!pause && !bulle){ // on ne peut pas lancer de sort derrière le bouclier
     let el = Object.keys(ELEMENTS).find(e => (touches[e] || demandes[e]) && !recharges[e]);
     if (!el && (touches.sort || demandes.sort)) el = choisirSort();
     if (el) lancer(el);
@@ -714,8 +723,11 @@ function gererSorts(){
 }
 function flamme(x,y,h,c,i){ const v=Math.sin(temps*.4+i)*4; ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x-h*.3,y); ctx.quadraticCurveTo(x-h*.4,y-h*.5,x+v,y-h); ctx.quadraticCurveTo(x+h*.4,y-h*.5,x+h*.3,y); ctx.fill(); }
 function flocon(x,y,r){ ctx.strokeStyle='#e9fbff'; ctx.lineWidth=2; ctx.beginPath(); for (let i=0;i<3;i++){ const a=i*Math.PI/3+temps*.08; ctx.moveTo(x-Math.cos(a)*r,y-Math.sin(a)*r); ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r); } ctx.stroke(); }
+function dessinerEnergie(){ // petite barre au-dessus de Charry, visible seulement quand elle n'est pas pleine
+  if (energie >= 1) return; const x=chat.x+17-24, y=chat.y+chat.h-52*taille()-6; boite(x-2,y-2,52,10,5,'#120822'); boite(x,y,Math.max(3,48*energie),6,3,vide?(Math.floor(temps/8)%2?'#ff5a5a':'#a83a4a'):energie<.3?'#ffb347':'#7fd0ff');
+}
 function dessinerBulle(){
-  if (!bulle || (bulle < 25 && Math.floor(bulle/4)%2)) return; // clignote juste avant de disparaître
+  if (!bulle || (bulle < DUREE_BOUCLIER && Math.floor(bulle/4)%2)) return; // clignote juste avant de disparaître
   const x=chat.x+17, y=chat.y+chat.h-17*taille(), r=(36+Math.sin(temps*.2)*1.5)*Math.max(1,taille()*.95), k=Math.min(1,bulle/9);
   halo(x,y,62,'120,200,255'); rond(x,y,r*k,'rgba(130,205,255,.28)'); ctx.strokeStyle='#c9ecff'; ctx.lineWidth=3; ctx.stroke();
   ctx.strokeStyle='rgba(255,225,120,.95)'; ctx.lineWidth=2; for (let i=0;i<3;i++){ const a=temps*.07+i*2.1; ctx.beginPath(); ctx.arc(x,y,(r-6)*k,a,a+1.1); ctx.stroke(); }
@@ -796,7 +808,7 @@ function dessinerBoss(){
   for (const o of b.ondes){ const k=Math.min(1,o.reste/25); for (let i=0;i<4;i++) rond(o.x-Math.sign(o.v)*i*8, SOL-7+i, (9-i*1.7)*k, ['#fff0b8','#ffc04a','#f0782a','#a8452a'][i]); }
 }
 // ====== LE GRAND MÉCHANT : SOMBREGRIFFE ======
-const PV_VOLDE = 240;
+const PV_VOLDE = 300;
 function entrerSalle(){
   const prises = etoiles.map(e=>e.prise); salle = true; fondu = 60; sauvegarde = {zone:2, boss:true, volde:true, prises};
   boss = {nom:'Sombregriffe', x:SALLE+760, l:50, h:88, vol:30, min:SALLE+60, max:SALLE+880, sens:-1, pv:PV_VOLDE, pvMax:PV_VOLDE, actif:false, etat:'plane', temps:0, touche:0, ondes:[], tirs:[], fumee:0, mort:0, attaque:0};
@@ -1391,7 +1403,7 @@ function dessinerTrain(){
   const b=Math.sin(roue)*7; ctx.strokeStyle='#e9f4ee'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(205,-22+b); ctx.lineTo(260,-22+b); ctx.stroke(); ctx.restore();
 }
 // ====== LA GROTTE DES ARAIGNÉES ======
-const PV_REINE = 560, ARENE_REINE = GROTTE+2400, SORTIE_GROTTE = GROTTE+3270;
+const PV_REINE = 440, ARENE_REINE = GROTTE+2400, SORTIE_GROTTE = GROTTE+3270;
 function entrerGrotte(devant){
   arriver('grotte', devant ? GROTTE+2330 : GROTTE+40, 6, devant ? 6 : 5); ennemis = devant ? [] : placesEnnemis.filter(p => p[1] >= GROTTE).map(([type,x,min,max]) => ({type,x,min,max,...TYPES[type],sens:-1,saut:0,phase:0}));
   boss = {nom:'La reine des araignées', x:GROTTE+2960, l:140, h:92, vol:235, min:ARENE_REINE+10, max:GROTTE+3390, sens:-1, pv:PV_REINE, pvMax:PV_REINE, actif:false, etat:'dort', temps:0, touche:0, ondes:[], tirs:[], mort:0, attaque:0, cible:0};
@@ -1542,7 +1554,7 @@ function sortsEnfer(){ // hors combat de boss, la baguette vise le monstre le pl
   if (rechargeTrait) rechargeTrait--; if (pause) pause--;
   const cible = d => !d.ko && !(d.type==='zombie' && !d.sortie) && Math.abs(d.x+d.l/2-chat.x-17) < 400;
   const touche = Object.keys(ELEMENTS).find(e => touches[e] || demandes[e]);
-  if (!rechargeTrait && (touche || touches.sort || demandes.sort)){
+  if (!rechargeTrait && !bulle && (touche || touches.sort || demandes.sort)){
     const d = ennemis.filter(cible).sort((a,b)=>Math.abs(a.x+a.l/2-chat.x)-Math.abs(b.x+b.l/2-chat.x))[0];
     if (d) chat.sens = d.x+d.l/2 > chat.x+17 ? 1 : -1;
     const el = touche && touche!=='eclair' ? touche : ['feu','glace','vent'][numeroTrait++%3], [x,y] = boutBaguette();
@@ -1745,7 +1757,7 @@ function dessiner(){
   ctx.save(); ctx.translate(-Math.round(camera),0);
   blocs.forEach(dessinerBloc); lucioles();
   etoiles.forEach((e,i)=>{ if(!e.prise) halo(e.x,e.y,36,'255,215,90'), etoile(e.x, e.y+Math.sin(temps*.06+i)*3, 14); });
-  bonus.forEach(b=>{ if(!b.attente) dessinerBonus(b); }); dessinerPorte(); ennemis.forEach(dessinerEnnemi); dessinerObstacles(); dessinerBoss(); dessinerSorts(); dessinerEffets(); dessinerRecolte(); if (sortie < 30){ if (trajet) ctx.save(), ctx.translate(0,-46); dessinerChat(); if (trajet) ctx.restore(); else dessinerBulle(); }
+  bonus.forEach(b=>{ if(!b.attente) dessinerBonus(b); }); dessinerPorte(); ennemis.forEach(dessinerEnnemi); dessinerObstacles(); dessinerBoss(); dessinerSorts(); dessinerEffets(); dessinerRecolte(); if (sortie < 30){ if (trajet) ctx.save(), ctx.translate(0,-46); dessinerChat(); if (trajet) ctx.restore(); else { dessinerBulle(); if (lieu!=='route') dessinerEnergie(); } }
   if (lieu==='route'){ dessinerDevantRoute(); dessinerSoir(); }
   ctx.font='bold 22px system-ui,sans-serif'; ctx.textAlign='center'; ctx.lineJoin='round';
   for (const m of messages){ const y=Math.max(30,m.y-(50-m.reste)); ctx.strokeStyle='#fff'; ctx.lineWidth=5; ctx.strokeText(m.t,m.x,y); ctx.fillStyle='#a81522'; ctx.fillText(m.t,m.x,y); }
